@@ -1,28 +1,67 @@
-# Secrets
+
+# =========================
+# Node.js / React / Vite
+# =========================
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.Python
+*.egg-info/
+.eggs/
+build/
+backend/build/
+backend/dist/
+
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+backend/venv/
+backend/.venv/
+
+# =========================
+# Environment variables / secrets
+# =========================
 .env
 .env.*
 !.env.example
-!frontend/.env.production
-backend/.env
+!.env.production.example
 
-# Python
-__pycache__/
-*.py[cod]
-venv/
-.venv/
-
-# Node / Vite
-node_modules/
-dist/
-
-# Editors / OS
+# =========================
+# IDE / operating system
+# =========================
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Logs and local backups
+# =========================
+# Logs and temporary files
+# =========================
 *.log
-*.bak
-*.dump
-db/Dump*.sql
+logs/
+tmp/
+temp/
+
+# =========================
+# Testing / coverage
+# =========================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/

@@ -15,6 +15,8 @@ from models import (
     EmailOutbox,
 )
 
+from cache_service import invalidate_product_cache
+
 orders_bp = Blueprint("orders", __name__)
 
 
@@ -78,6 +80,7 @@ def checkout():
 
         if len(product_map) != len(product_ids):
             db.session.rollback()
+
             return jsonify({
                 "error": "One or more products were not found"
             }), 404
@@ -89,12 +92,14 @@ def checkout():
 
             if not product.is_active:
                 db.session.rollback()
+
                 return jsonify({
                     "error": f"{product.name} is no longer available"
                 }), 400
 
             if product.stock is None or quantity > product.stock:
                 db.session.rollback()
+
                 return jsonify({
                     "error": f"Insufficient stock for {product.name}"
                 }), 400
@@ -127,12 +132,16 @@ def checkout():
         db.session.commit()
 
         return jsonify({
-            "message": "Pending order created. Continue to the simulated card payment.",
+            "message": (
+                "Pending order created. Continue to the "
+                "simulated card payment."
+            ),
             "order": order.to_dict()
         }), 201
 
     except (KeyError, TypeError, ValueError):
         db.session.rollback()
+
         return jsonify({
             "error": "Invalid product or quantity"
         }), 400
@@ -173,8 +182,7 @@ def simulate_product_payment(order_id):
         if not order:
             return jsonify({"error": "Order not found"}), 404
 
-        # Idempotency: an already-confirmed simulated payment
-        # must not reduce stock or create another notification.
+        # Idempotency: don't process the same payment twice.
         existing_payment = ProductPayment.query.filter_by(
             order_id=order.id
         ).first()
@@ -219,6 +227,7 @@ def simulate_product_payment(order_id):
         for item in order_items:
             if item.product_id is None:
                 db.session.rollback()
+
                 return jsonify({
                     "error": f"{item.product_name} is no longer available"
                 }), 409
@@ -227,12 +236,14 @@ def simulate_product_payment(order_id):
 
             if not product or not product.is_active:
                 db.session.rollback()
+
                 return jsonify({
                     "error": f"{item.product_name} is no longer available"
                 }), 409
 
             if product.stock is None or product.stock < item.quantity:
                 db.session.rollback()
+
                 return jsonify({
                     "error": f"Insufficient stock for {item.product_name}"
                 }), 409
@@ -284,8 +295,7 @@ def simulate_product_payment(order_id):
             is_read=False
         ))
 
-        # Create the email event in the same transaction as the order
-        # confirmation, payment record, stock updates and notification.
+        # Create the email event in the same transaction.
         customer = order.user
 
         if customer and customer.email:
@@ -316,18 +326,27 @@ def simulate_product_payment(order_id):
                         ),
                         "currency": "LKR",
                         "shipping_address": order.shipping_address,
-                        "transaction_reference": payment.transaction_reference,
+                        "transaction_reference": (
+                            payment.transaction_reference
+                        ),
                         "order_status": order.status,
                         "payment_mode": "simulated_demo",
                     },
                 )
             )
 
-        # One commit keeps all order-confirmation records consistent.
+        # Commit database changes first.
         db.session.commit()
 
+        # Invalidate product caches only after successful commit.
+        # This ensures the next product request fetches fresh stock.
+        for product_id in product_ids:
+            invalidate_product_cache(product_id)
+
         return jsonify({
-            "message": "Simulated payment successful. Order confirmed.",
+            "message": (
+                "Simulated payment successful. Order confirmed."
+            ),
             "order": order.to_dict()
         }), 200
 
