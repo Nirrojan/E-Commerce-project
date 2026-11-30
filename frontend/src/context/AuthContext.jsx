@@ -1,4 +1,3 @@
-
 import React, {
   createContext,
   useContext,
@@ -11,41 +10,32 @@ import { apiUrl } from "../lib/api";
 const AuthContext = createContext(null);
 
 const API_URL = apiUrl("/auth");
-
 const TOKEN_KEY = "bb_access_token";
 const CURRENT_KEY = "bb_current_user";
 
 
 function formatUser(user) {
-
   if (!user) return null;
 
   return {
     ...user,
-
-    // This is now a Base64 image data URL from MySQL.
     picture: user.picture || ""
   };
 }
 
 
 export function AuthProvider({ children }) {
-
   const [user, setUser] = useState(() => {
-
     const token = localStorage.getItem(TOKEN_KEY);
 
     if (!token) return null;
 
     try {
-      return JSON.parse(
-        localStorage.getItem(CURRENT_KEY) || "null"
-      );
+      return JSON.parse(localStorage.getItem(CURRENT_KEY) || "null");
     } catch {
       return null;
     }
   });
-
 
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -55,9 +45,7 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   useEffect(() => {
-
     async function loadProfile() {
-
       const token = localStorage.getItem(TOKEN_KEY);
 
       if (!token) {
@@ -67,27 +55,18 @@ export function AuthProvider({ children }) {
       }
 
       try {
-
         const data = await apiRequest("/me", "GET");
-
         setUser(formatUser(data.user));
-
-      } catch (error) {
-
+      } catch {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(CURRENT_KEY);
-
         setUser(null);
-
       } finally {
-
         setAuthLoading(false);
-
       }
     }
 
     loadProfile();
-
   }, []);
 
 
@@ -96,20 +75,11 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   useEffect(() => {
-
     if (user) {
-
-      localStorage.setItem(
-        CURRENT_KEY,
-        JSON.stringify(user)
-      );
-
+      localStorage.setItem(CURRENT_KEY, JSON.stringify(user));
     } else {
-
       localStorage.removeItem(CURRENT_KEY);
-
     }
-
   }, [user]);
 
 
@@ -118,9 +88,7 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   async function apiRequest(endpoint, method, body = null) {
-
     const token = localStorage.getItem(TOKEN_KEY);
-
     const headers = {};
 
     if (body !== null) {
@@ -137,7 +105,12 @@ export function AuthProvider({ children }) {
       body: body !== null ? JSON.stringify(body) : null
     });
 
-    const data = await response.json();
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      data = {};
+    }
 
     if (!response.ok) {
       throw new Error(
@@ -154,9 +127,7 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   async function uploadRequest(endpoint, formData) {
-
     const token = localStorage.getItem(TOKEN_KEY);
-
     const headers = {};
 
     if (token) {
@@ -182,25 +153,48 @@ export function AuthProvider({ children }) {
 
 
   // ==========================================
-  // REGISTER
+  // START REGISTRATION - REQUEST OTP
   // ==========================================
 
-  async function register({ name, email, password }) {
-
-    const data = await apiRequest("/register", "POST", {
+  async function startRegistration({ name, email, password }) {
+    return apiRequest("/register", "POST", {
       name,
       email,
       password
     });
+  }
+
+
+  // ==========================================
+  // VERIFY OTP - SAVE LOGIN SESSION
+  // ==========================================
+
+  async function verifyRegistrationOtp(email, otp) {
+    const data = await apiRequest("/verify-otp", "POST", {
+      email,
+      otp
+    });
 
     localStorage.setItem(TOKEN_KEY, data.access_token);
 
-    const newUser = formatUser(data.user);
+    const verifiedUser = formatUser(data.user);
+    setUser(verifiedUser);
 
-    setUser(newUser);
-
-    return newUser;
+    return verifiedUser;
   }
+
+
+  // ==========================================
+  // RESEND OTP
+  // ==========================================
+
+  async function resendRegistrationOtp(email) {
+    return apiRequest("/resend-otp", "POST", { email });
+  }
+
+
+  // Backwards-compatible alias: register now starts the OTP flow.
+  const register = startRegistration;
 
 
   // ==========================================
@@ -208,7 +202,6 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   async function login(email, password) {
-
     const data = await apiRequest("/login", "POST", {
       email,
       password
@@ -217,7 +210,6 @@ export function AuthProvider({ children }) {
     localStorage.setItem(TOKEN_KEY, data.access_token);
 
     const loggedInUser = formatUser(data.user);
-
     setUser(loggedInUser);
 
     return loggedInUser;
@@ -229,10 +221,8 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   function logout() {
-
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(CURRENT_KEY);
-
     setUser(null);
   }
 
@@ -242,13 +232,11 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   async function updateProfile(updates) {
-
     const data = await apiRequest("/profile", "PUT", {
       name: updates.name
     });
 
     const updatedUser = formatUser(data.user);
-
     setUser(updatedUser);
 
     return updatedUser;
@@ -260,18 +248,11 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   async function uploadProfilePicture(file) {
-
     const formData = new FormData();
-
     formData.append("picture", file);
 
-    const data = await uploadRequest(
-      "/profile-picture",
-      formData
-    );
-
+    const data = await uploadRequest("/profile-picture", formData);
     const updatedUser = formatUser(data.user);
-
     setUser(updatedUser);
 
     return updatedUser;
@@ -283,27 +264,22 @@ export function AuthProvider({ children }) {
   // ==========================================
 
   async function changePassword(currentPassword, newPassword) {
-
-    const data = await apiRequest(
-      "/change-password",
-      "POST",
-      {
-        current_password: currentPassword,
-        new_password: newPassword
-      }
-    );
-
-    return data;
+    return apiRequest("/change-password", "POST", {
+      current_password: currentPassword,
+      new_password: newPassword
+    });
   }
 
 
   return (
-
     <AuthContext.Provider
       value={{
         user,
         authLoading,
         register,
+        startRegistration,
+        verifyRegistrationOtp,
+        resendRegistrationOtp,
         login,
         logout,
         updateProfile,
@@ -311,13 +287,9 @@ export function AuthProvider({ children }) {
         changePassword
       }}
     >
-
       {children}
-
     </AuthContext.Provider>
-
   );
-
 }
 
 

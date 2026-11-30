@@ -1,4 +1,4 @@
-"""RabbitMQ consumer that sends appointment and product emails through Amazon SES.
+"""RabbitMQ consumer that sends application emails through Amazon SES.
 
 Run from the backend directory:
     python -m workers.email_worker
@@ -11,6 +11,7 @@ import html
 import json
 import logging
 import os
+
 import boto3
 import pika
 from dotenv import load_dotenv
@@ -39,7 +40,6 @@ class PermanentMessageError(Exception):
 
 
 def get_ses_client():
-    """Create the SES client using the normal AWS credential provider chain."""
     global _ses_client
 
     if _ses_client is None:
@@ -118,7 +118,7 @@ def _product_order_content(payload):
         raise PermanentMessageError("Product order email has no valid items")
 
     text_lines = [
-        f"Hello {payload['customer_name']},",
+        f"Hello {payload['customer_name']}",
         "",
         f"Your order #{payload['order_id']} has been confirmed.",
         "",
@@ -131,9 +131,7 @@ def _product_order_content(payload):
             raise PermanentMessageError("Invalid product item in email payload")
         for field in ("product_name", "quantity", "unit_price", "line_total"):
             if field not in item:
-                raise PermanentMessageError(
-                    f"Product item is missing {field}"
-                )
+                raise PermanentMessageError(f"Product item is missing {field}")
 
         name = str(item["product_name"])
         quantity = int(item["quantity"])
@@ -203,6 +201,62 @@ def _product_order_content(payload):
     )
 
 
+def _registration_otp_content(payload):
+    _required(payload, ["to", "customer_name", "otp"])
+
+    otp = str(payload["otp"])
+    if len(otp) != 6 or not otp.isdigit():
+        raise PermanentMessageError("Registration OTP must be six digits")
+
+    name = html.escape(str(payload["customer_name"]))
+    safe_otp = html.escape(otp)
+    minutes = int(payload.get("expires_minutes", 10))
+
+    subject = "Verify your Nirrojan Cosmetics account"
+    text_body = (
+        f"Hello {payload['customer_name']},\n\n"
+        f"Your verification code is: {otp}\n\n"
+        f"This code expires in {minutes} minutes. "
+        "If you did not try to create an account, you can ignore this email.\n\n"
+        "Nirrojan Cosmetics"
+    )
+    html_body = f"""<!doctype html>
+<html><body style="font-family:Arial,sans-serif;color:#333">
+  <h2>Verify your email address</h2>
+  <p>Hello {name},</p>
+  <p>Use this verification code to finish creating your Nirrojan Cosmetics account:</p>
+  <p style="font-size:30px;font-weight:bold;letter-spacing:8px">{safe_otp}</p>
+  <p>This code expires in {minutes} minutes.</p>
+  <p>If you did not request this code, you can ignore this email.</p>
+  <p>Nirrojan Cosmetics</p>
+</body></html>"""
+    return subject, text_body, html_body
+
+
+def _welcome_content(payload):
+    _required(payload, ["to", "customer_name"])
+
+    name = html.escape(str(payload["customer_name"]))
+    subject = "Welcome to Nirrojan Cosmetics"
+    text_body = (
+        f"Hello {payload['customer_name']},\n\n"
+        "Welcome to Nirrojan Cosmetics!\n\n"
+        "Your email address has been verified and your account is ready. "
+        "You can now sign in and explore our products and beauty services.\n\n"
+        "Thank you for joining us,\n"
+        "Nirrojan Cosmetics"
+    )
+    html_body = f"""<!doctype html>
+<html><body style="font-family:Arial,sans-serif;color:#333">
+  <h2>Welcome to Nirrojan Cosmetics!</h2>
+  <p>Hello {name},</p>
+  <p>Your email address has been verified and your account is ready.</p>
+  <p>You can now sign in and explore our products and beauty services.</p>
+  <p>Thank you for joining us,<br>Nirrojan Cosmetics</p>
+</body></html>"""
+    return subject, text_body, html_body
+
+
 def build_email(payload):
     """Validate an event and return (recipient, subject, text, html)."""
     if not isinstance(payload, dict):
@@ -214,6 +268,10 @@ def build_email(payload):
         subject, text_body, html_body = _appointment_content(payload)
     elif event_type == "product_order_confirmation":
         subject, text_body, html_body = _product_order_content(payload)
+    elif event_type == "registration_otp":
+        subject, text_body, html_body = _registration_otp_content(payload)
+    elif event_type == "welcome_email":
+        subject, text_body, html_body = _welcome_content(payload)
     else:
         raise PermanentMessageError(
             f"Unsupported email event type: {event_type!r}"
@@ -227,7 +285,7 @@ def build_email(payload):
 
 
 def send_confirmation(payload):
-    """Send one appointment or product-order confirmation using Amazon SES."""
+    """Send one email through Amazon SES."""
     sender = os.getenv("SES_FROM_EMAIL", "").strip()
     if not sender:
         raise RuntimeError("SES_FROM_EMAIL is not configured")
@@ -280,7 +338,9 @@ def _republish(channel, routing_key, body, properties, headers):
     )
 
 
-def _route_failed_message(channel, method, properties, body, error, permanent=False):
+def _route_failed_message(
+    channel, method, properties, body, error, permanent=False
+):
     headers = dict(getattr(properties, "headers", None) or {})
     retry_count = int(headers.get("x-retry-count", 0))
 
@@ -288,7 +348,6 @@ def _route_failed_message(channel, method, properties, body, error, permanent=Fa
         target_queue = DEAD_LETTER_QUEUE
         headers["x-failure-reason"] = str(error)[:500]
         logger.error("Invalid email event sent to dead-letter queue: %s", error)
-
     elif retry_count < MAX_RETRIES:
         retry_count += 1
         headers["x-retry-count"] = retry_count
@@ -298,7 +357,6 @@ def _route_failed_message(channel, method, properties, body, error, permanent=Fa
             retry_count,
             MAX_RETRIES,
         )
-
     else:
         target_queue = DEAD_LETTER_QUEUE
         headers["x-failure-reason"] = str(error)[:500]
@@ -319,9 +377,6 @@ def main():
 
     connection = pika.BlockingConnection(connection_parameters())
     channel = connection.channel()
-
-    # Publisher confirms ensure retry/DLQ copies reach RabbitMQ before acking
-    # the original delivery.
     channel.confirm_delivery()
     declare_queues(channel)
     channel.basic_qos(prefetch_count=1)
@@ -331,7 +386,9 @@ def main():
             try:
                 payload = json.loads(body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                raise PermanentMessageError("Message is not valid UTF-8 JSON") from exc
+                raise PermanentMessageError(
+                    "Message is not valid UTF-8 JSON"
+                ) from exc
 
             message_id = send_confirmation(payload)
             event_type = payload.get("type") or payload.get("event_type")
@@ -356,7 +413,6 @@ def main():
                 )
 
         except Exception as exc:
-            # SES/network failures are retried with a delay, then sent to DLQ.
             logger.exception("Email delivery failed")
             try:
                 _route_failed_message(
