@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.4.13, for Linux (x86_64)
 --
--- Host: localhost    Database: ecommerce_db
+-- Host: database-1.culscc2cmrt5.us-east-1.rds.amazonaws.com    Database: ecommerce_db
 -- ------------------------------------------------------
--- Server version	8.0.46
+-- Server version	8.4.11
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -25,18 +25,18 @@ DROP TABLE IF EXISTS `appointment_payments`;
 CREATE TABLE `appointment_payments` (
   `id` int NOT NULL AUTO_INCREMENT,
   `appointment_id` int NOT NULL,
-  `provider` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'demo',
-  `order_id` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `provider_payment_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `provider` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'demo',
+  `order_id` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider_payment_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `amount` decimal(10,2) NOT NULL,
-  `currency` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'LKR',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
-  `method` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status_message` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `currency` varchar(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'LKR',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
+  `method` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status_message` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `refund_amount` decimal(10,2) DEFAULT NULL,
-  `refund_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'not_requested',
+  `refund_status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'not_requested',
   `refund_requested_at` datetime DEFAULT NULL,
   `refund_completed_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -71,8 +71,8 @@ CREATE TABLE `appointments` (
   `therapist_id` int NOT NULL,
   `starts_at` datetime NOT NULL,
   `ends_at` datetime NOT NULL,
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'held',
-  `slot_key` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'held',
+  `slot_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `hold_expires_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `confirmed_at` datetime DEFAULT NULL,
@@ -136,7 +136,7 @@ DROP TABLE IF EXISTS `categories`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `categories` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_categories_name` (`name`)
@@ -162,11 +162,11 @@ DROP TABLE IF EXISTS `email_outbox`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `email_outbox` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `event_type` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `event_type` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `payload` json NOT NULL,
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
   `attempts` int NOT NULL DEFAULT '0',
-  `last_error` text COLLATE utf8mb4_unicode_ci,
+  `last_error` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `published_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -180,7 +180,6 @@ CREATE TABLE `email_outbox` (
 
 LOCK TABLES `email_outbox` WRITE;
 /*!40000 ALTER TABLE `email_outbox` DISABLE KEYS */;
--- Email outbox rows removed to exclude customer email addresses and personal payloads.
 /*!40000 ALTER TABLE `email_outbox` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -212,7 +211,6 @@ CREATE TABLE `notifications` (
 
 LOCK TABLES `notifications` WRITE;
 /*!40000 ALTER TABLE `notifications` DISABLE KEYS */;
--- Customer notification rows removed from this sanitized export.
 /*!40000 ALTER TABLE `notifications` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -227,7 +225,7 @@ CREATE TABLE `order_items` (
   `id` int NOT NULL AUTO_INCREMENT,
   `order_id` int NOT NULL,
   `product_id` int DEFAULT NULL,
-  `product_name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `product_name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `price` decimal(10,2) NOT NULL,
   `quantity` int NOT NULL,
   PRIMARY KEY (`id`),
@@ -259,8 +257,8 @@ CREATE TABLE `orders` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `total_amount` decimal(10,2) NOT NULL,
-  `shipping_address` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT 'Pending',
+  `shipping_address` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Pending',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_orders_user_id` (`user_id`),
@@ -274,8 +272,40 @@ CREATE TABLE `orders` (
 
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
-INSERT INTO `orders` VALUES (1,1,2450.00,'rajagiriya,srilanka','Pending','2026-11-24 13:19:29'),(2,1,850.00,'rajagiriya,srilanka','Confirmed (Simulation)','2026-11-24 14:19:04'),(3,1,2850.00,'rajagiriya','Payment Pending','2026-11-24 14:27:12'),(4,1,2850.00,'rajagiriya','Payment Pending','2026-11-24 14:31:07'),(5,1,4600.00,'rajagiriya','Payment Pending','2026-11-24 14:36:21'),(6,1,2850.00,'colombo','Payment Pending','2026-11-24 14:39:02');
+INSERT INTO `orders` VALUES (1,1,2450.00,'Demo address (customer details removed)','Pending','2026-11-24 13:19:29'),(2,1,850.00,'Demo address (customer details removed)','Confirmed (Simulation)','2026-11-24 14:19:04'),(3,1,2850.00,'Demo address (customer details removed)','Payment Pending','2026-11-24 14:27:12'),(4,1,2850.00,'Demo address (customer details removed)','Payment Pending','2026-11-24 14:31:07'),(5,1,4600.00,'Demo address (customer details removed)','Payment Pending','2026-11-24 14:36:21'),(6,1,2850.00,'Demo address (customer details removed)','Payment Pending','2026-11-24 14:39:02');
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `pending_registrations`
+--
+
+DROP TABLE IF EXISTS `pending_registrations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pending_registrations` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `otp_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `attempts` int NOT NULL DEFAULT '0',
+  `last_sent_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pending_registrations_email` (`email`),
+  KEY `ix_pending_registrations_expires_at` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `pending_registrations`
+--
+
+LOCK TABLES `pending_registrations` WRITE;
+/*!40000 ALTER TABLE `pending_registrations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pending_registrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -321,10 +351,10 @@ DROP TABLE IF EXISTS `products`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `products` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
+  `name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `price` decimal(10,2) NOT NULL,
-  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `stock` int DEFAULT '0',
   `category_id` int DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
@@ -353,11 +383,11 @@ DROP TABLE IF EXISTS `services`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `services` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `image_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `price` decimal(10,2) DEFAULT NULL,
-  `duration` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `duration` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -389,7 +419,7 @@ CREATE TABLE `therapist_schedule_exceptions` (
   `is_closed` tinyint(1) NOT NULL DEFAULT '1',
   `start_time` time DEFAULT NULL,
   `end_time` time DEFAULT NULL,
-  `note` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `note` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_therapist_exception_date` (`therapist_id`,`exception_date`),
   CONSTRAINT `fk_therapist_schedule_exceptions_therapist` FOREIGN KEY (`therapist_id`) REFERENCES `therapists` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -471,11 +501,11 @@ DROP TABLE IF EXISTS `therapists`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `therapists` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `title` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Beauty Therapist',
-  `bio` text COLLATE utf8mb4_unicode_ci,
+  `name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Beauty Therapist',
+  `bio` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `experience_years` int NOT NULL DEFAULT '0',
-  `photo_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `photo_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -502,12 +532,12 @@ DROP TABLE IF EXISTS `users`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'customer',
+  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'customer',
   `picture` longblob,
-  `picture_mimetype` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `picture_mimetype` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`)
@@ -520,9 +550,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` (`id`,`name`,`email`,`password`,`role`,`picture`,`picture_mimetype`,`created_at`) VALUES
-(1,'Demo Customer 1','demo-customer-1@example.invalid','!DISABLED_DEMO_ACCOUNT_NO_LOGIN!','customer',NULL,NULL,'2026-11-24 00:00:00'),
-(2,'Demo Customer 2','demo-customer-2@example.invalid','!DISABLED_DEMO_ACCOUNT_NO_LOGIN!','customer',NULL,NULL,'2026-11-24 00:00:00');
+INSERT INTO `users` VALUES (1,'Demo Customer 1','demo-customer-1@example.invalid','!DISABLED_DEMO_ACCOUNT_NO_LOGIN!','customer',NULL,NULL,'2026-11-24 00:00:00'),(2,'Demo Customer 2','demo-customer-2@example.invalid','!DISABLED_DEMO_ACCOUNT_NO_LOGIN!','customer',NULL,NULL,'2026-11-24 00:00:00');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -543,25 +571,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
-
--- Temporary registration records for email OTP verification.
--- Keep this table empty in the backup; rows are created at runtime and should expire.
-DROP TABLE IF EXISTS `pending_registrations`;
-CREATE TABLE `pending_registrations` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `otp_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `expires_at` datetime NOT NULL,
-  `attempts` int NOT NULL DEFAULT '0',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_pending_registrations_email` (`email`),
-  KEY `ix_pending_registrations_expires_at` (`expires_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Replace delivery addresses with a non-personal placeholder while retaining demo orders.
-UPDATE `orders` SET `shipping_address` = 'Demo address (customer details removed)';
-
--- Dump completed on 2026-11-24 20:39:36
+-- Dump completed on 2026-12-01 19:20:19
